@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detective Byte</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Nunito', sans-serif; }
+    
+    /* Frutiger Aero Glassmorphism */
+    .glass-panel {
+      background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(240,248,255,0.85) 100%);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.6);
+      box-shadow: 
+        0 8px 32px rgba(31, 38, 135, 0.15),
+        inset 0 1px 0 rgba(255,255,255,0.8),
+        0 4px 6px rgba(0,0,0,0.07);
+    }
+    
+    .glass-button {
+      background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(230,240,255,0.9) 100%);
+      border: 1px solid rgba(255,255,255,0.7);
+      box-shadow: 
+        0 4px 15px rgba(31, 38, 135, 0.1),
+        inset 0 1px 0 rgba(255,255,255,1),
+        0 2px 4px rgba(0,0,0,0.05);
+      transition: all 0.2s ease;
+    }
+    
+    .glass-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 
+        0 6px 20px rgba(31, 38, 135, 0.15),
+        inset 0 1px 0 rgba(255,255,255,1),
+        0 4px 8px rgba(0,0,0,0.08);
+    }
+    
+    .glass-button:active {
+      transform: translateY(0);
+    }
+    
+    /* Message bubbles */
+    .bubble-received {
+      background: linear-gradient(135deg, #ffffff 0%, #f0f4ff 100%);
+      border: 1px solid rgba(200, 210, 230, 0.5);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    
+    .bubble-sent {
+      background: linear-gradient(135deg, #5B9DFF 0%, #3D7BF7 100%);
+      box-shadow: 0 2px 12px rgba(59, 130, 246, 0.3);
+    }
+    
+    .bubble-unsafe {
+      background: linear-gradient(135deg, #FF6B6B 0%, #EE5A5A 100%);
+      box-shadow: 0 2px 12px rgba(239, 68, 68, 0.3);
+    }
+    
+    .bubble-safe {
+      background: linear-gradient(135deg, #4ADE80 0%, #22C55E 100%);
+      box-shadow: 0 2px 12px rgba(34, 197, 94, 0.3);
+    }
+    
+    /* Typing indicator */
+    .typing-dot {
+      animation: typingBounce 1.4s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(1) { animation-delay: 0s; }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-8px); }
+    }
+    
+    /* Message animations */
+    .message-appear {
+      animation: messageSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    
+    @keyframes messageSlideIn {
+      0% { opacity: 0; transform: translateY(20px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    
+    /* Popup animation */
+    .popup-appear {
+      animation: popupScale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    
+    @keyframes popupScale {
+      0% { opacity: 0; transform: scale(0.8) translateY(20px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    
+    /* Profile picture glow */
+    .profile-glow {
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.8), 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    /* Status bar gradient */
+    .status-bar {
+      background: linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(245,248,255,0.95) 100%);
+    }
+    
+    /* Scrollbar styling */
+    .chat-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(150,170,200,0.3);
+      border-radius: 3px;
+    }
+    
+    /* Choice buttons */
+    .choice-safe {
+      background: linear-gradient(180deg, #E8FFF0 0%, #D1FAE5 100%);
+      border: 2px solid #86EFAC;
+    }
+    .choice-safe:hover {
+      background: linear-gradient(180deg, #D1FAE5 0%, #BBF7D0 100%);
+      border-color: #4ADE80;
+    }
+    
+    .choice-unsafe {
+      background: linear-gradient(180deg, #FFF1F2 0%, #FFE4E6 100%);
+      border: 2px solid #FDA4AF;
+    }
+    .choice-unsafe:hover {
+      background: linear-gradient(180deg, #FFE4E6 0%, #FECDD3 100%);
+      border-color: #FB7185;
+    }
+    
+    /* Badge shine */
+    .badge-shine {
+      background: linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #FFD700 100%);
+      animation: badgeShine 2s infinite;
+    }
+    
+    @keyframes badgeShine {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.2); }
+    }
+    
+    /* Aero bubble background */
+    .aero-bg {
+      background: 
+        radial-gradient(ellipse at 20% 20%, rgba(135, 206, 250, 0.4) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(147, 197, 253, 0.3) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, rgba(196, 181, 253, 0.2) 0%, transparent 70%),
+        linear-gradient(180deg, #E0F2FE 0%, #DBEAFE 50%, #E0E7FF 100%);
+    }
+    
+    /* Online indicator pulse */
+    .online-pulse {
+      animation: onlinePulse 2s infinite;
+    }
+    
+    @keyframes onlinePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full overflow-hidden">
+  <div id="app" class="h-full w-full aero-bg flex flex-col overflow-auto"><!-- Main Menu Screen -->
+   <div id="menu-screen" class="flex-1 flex flex-col items-center justify-center p-6"><!-- Logo & Title -->
+    <div class="glass-panel rounded-3xl p-8 mb-8 text-center popup-appear">
+     <div class="w-24 h-24 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center shadow-lg">
+      <svg class="w-14 h-14 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 10l-2 2m0 0l2 2m-2-2h8" />
+      </svg>
+     </div>
+     <h1 id="main-title" class="text-4xl font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent mb-2">Detective Byte</h1>
+     <p id="main-subtitle" class="text-gray-500 font-medium">Solve mysteries, stay safe online!</p>
+    </div><!-- Case Files -->
+    <div class="w-full max-w-md space-y-4">
+     <p class="text-center text-gray-600 font-semibold mb-2">📁 Select a Case File</p><button onclick="startCase(0)" class="w-full glass-button rounded-2xl p-5 text-left flex items-center gap-4">
+      <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-md">
+       🎣
+      </div>
+      <div class="flex-1">
+       <h3 class="font-bold text-gray-800">The Phishing Scheme</h3>
+       <p class="text-sm text-gray-500">A suspicious message arrives...</p>
+      </div>
+      <div class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-700 font-semibold">
+       NEW
+      </div></button> <button onclick="startCase(1)" class="w-full glass-button rounded-2xl p-5 text-left flex items-center gap-4">
+      <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center text-2xl shadow-md">
+       🔐
+      </div>
+      <div class="flex-1">
+       <h3 class="font-bold text-gray-800">Password Panic</h3>
+       <p class="text-sm text-gray-500">Your friend needs urgent help...</p>
+      </div></button> <button onclick="startCase(2)" class="w-full glass-button rounded-2xl p-5 text-left flex items-center gap-4">
+      <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-500 flex items-center justify-center text-2xl shadow-md">
+       📸
+      </div>
+      <div class="flex-1">
+       <h3 class="font-bold text-gray-800">The Oversharing Trap</h3>
+       <p class="text-sm text-gray-500">Social media drama unfolds...</p>
+      </div></button> <button onclick="startCase(3)" class="w-full glass-button rounded-2xl p-5 text-left flex items-center gap-4">
+      <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-rose-400 to-red-500 flex items-center justify-center text-2xl shadow-md">
+       🎁
+      </div>
+      <div class="flex-1">
+       <h3 class="font-bold text-gray-800">Too Good To Be True</h3>
+       <p class="text-sm text-gray-500">A prize notification appears...</p>
+      </div></button>
+    </div><!-- Score Display -->
+    <div id="score-display" class="mt-8 glass-panel rounded-2xl px-6 py-3 flex items-center gap-3">
+     <div class="badge-shine w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shadow-md">
+      ⭐
+     </div>
+     <div>
+      <p class="text-xs text-gray-500">Cases Solved</p>
+      <p id="cases-solved" class="font-bold text-gray-800">0 / 4</p>
+     </div>
+    </div>
+   </div><!-- Chat Screen (Hidden by default) -->
+   <div id="chat-screen" class="flex-1 flex flex-col hidden h-full"><!-- Phone Frame -->
+    <div class="flex-1 flex flex-col max-w-lg mx-auto w-full bg-white/50 shadow-2xl overflow-hidden" style="border-radius: 40px; margin: 12px;"><!-- Status Bar -->
+     <div class="status-bar px-6 py-2 flex items-center justify-between text-xs font-semibold text-gray-600"><span id="current-time">9:41</span>
+      <div class="flex items-center gap-1">
+       <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 24 24">
+        <path d="M12 3C6.95 3 3 6.95 3 12s3.95 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7 7 3.14 7 7-3.14 7-7 7z" />
+       </svg>
+       <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 24 24">
+        <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z" />
+       </svg>
+       <div class="w-6 h-3 rounded-sm bg-gray-600 relative">
+        <div class="absolute inset-0.5 rounded-sm bg-green-500" style="width: 80%"></div>
+       </div>
+      </div>
+     </div><!-- Chat Header -->
+     <div class="glass-panel border-t-0 rounded-t-none px-4 py-3 flex items-center gap-3"><button onclick="exitChat()" class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 hover:bg-blue-200 transition-colors">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+       </svg></button>
+      <div class="relative">
+       <div id="chat-avatar" class="w-11 h-11 rounded-full profile-glow bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center text-xl">
+        👤
+       </div>
+       <div id="online-indicator" class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-white online-pulse"></div>
+      </div>
+      <div class="flex-1">
+       <h2 id="chat-name" class="font-bold text-gray-800">Contact Name</h2>
+       <p class="text-xs text-green-500 font-medium">Online</p>
+      </div><button class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 transition-colors">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+       </svg></button> <button class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 transition-colors">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+       </svg></button>
+     </div><!-- Messages Area -->
+     <div id="messages-container" class="flex-1 overflow-y-auto chat-scroll p-4 space-y-3" style="background: linear-gradient(180deg, #F8FAFF 0%, #F0F4FF 100%);"><!-- Messages will be inserted here -->
+     </div><!-- Typing Indicator -->
+     <div id="typing-indicator" class="hidden px-4 pb-2">
+      <div class="bubble-received inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl rounded-bl-md">
+       <div class="typing-dot w-2 h-2 bg-gray-400 rounded-full"></div>
+       <div class="typing-dot w-2 h-2 bg-gray-400 rounded-full"></div>
+       <div class="typing-dot w-2 h-2 bg-gray-400 rounded-full"></div>
+      </div>
+     </div><!-- Choice Buttons Area -->
+     <div id="choices-container" class="hidden px-4 pb-4 space-y-2"><!-- Choice buttons will be inserted here -->
+     </div><!-- Input Bar (Decorative) -->
+     <div class="glass-panel border-b-0 rounded-b-none px-4 py-3 flex items-center gap-3"><button class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white shadow-md">
+       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+       </svg></button>
+      <div class="flex-1 bg-gray-100 rounded-full px-4 py-2 text-sm text-gray-400">
+       Choose your response above...
+      </div><button class="w-8 h-8 rounded-full flex items-center justify-center text-gray-400">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+       </svg></button>
+     </div>
+    </div>
+   </div><!-- Result Popup -->
+   <div id="result-popup" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-6 z-50">
+    <div class="glass-panel rounded-3xl p-8 max-w-sm w-full text-center popup-appear">
+     <div id="result-icon" class="w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center text-4xl"></div>
+     <h3 id="result-title" class="text-2xl font-bold mb-2"></h3>
+     <p id="result-message" class="text-gray-600 mb-6 leading-relaxed"></p>
+     <div id="result-lesson" class="bg-blue-50 rounded-xl p-4 mb-6 text-left">
+      <p class="text-xs font-semibold text-blue-600 mb-1">🔍 DETECTIVE'S INSIGHT</p>
+      <p id="lesson-text" class="text-sm text-blue-800"></p>
+     </div><button onclick="continueCase()" class="w-full glass-button rounded-xl py-3 font-bold text-blue-600"> Continue Investigation → </button>
+    </div>
+   </div><!-- Case Complete Popup -->
+   <div id="complete-popup" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-6 z-50">
+    <div class="glass-panel rounded-3xl p-8 max-w-sm w-full text-center popup-appear">
+     <div class="badge-shine w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center text-5xl shadow-xl">
+      🏆
+     </div>
+     <h3 class="text-2xl font-bold text-gray-800 mb-2">Case Solved!</h3>
+     <p id="complete-score" class="text-gray-600 mb-4"></p>
+     <div class="flex justify-center gap-1 mb-6"><span id="star-1" class="text-3xl">⭐</span> <span id="star-2" class="text-3xl">⭐</span> <span id="star-3" class="text-3xl">⭐</span>
+     </div>
+     <p id="complete-message" class="text-sm text-gray-500 mb-6"></p><button onclick="returnToMenu()" class="w-full glass-button rounded-xl py-3 font-bold text-blue-600"> Back to Case Files </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      app_title: 'Detective Byte',
+      welcome_message: 'Solve mysteries, stay safe online!'
+    };
+
+    // Case Data
+    const cases = [
+      {
+        id: 0,
+        name: "The Phishing Scheme",
+        contact: {
+          name: "BankSecure Official",
+          avatar: "🏦",
+          verified: false
+        },
+        messages: [
+          {
+            type: "received",
+            text: "URGENT SECURITY ALERT! Your account has been compromised.",
+            time: "9:41 AM"
+          },
+          {
+            type: "received",
+            text: "We detected unusual activity. Your account will be SUSPENDED within 24 hours unless you verify your identity immediately!",
+            time: "9:41 AM"
+          },
+          {
+            type: "received",
+            text: "Click here to verify: www.bankk-secure-verify.net/urgent",
+            time: "9:42 AM"
+          },
+          {
+            type: "received",
+            text: "Please provide your:\n• Full name\n• Account number\n• Password\n• Social Security Number\n• Mother's maiden name",
+            time: "9:42 AM"
+          },
+          {
+            type: "received",
+            text: "This is your FINAL WARNING! Act now or lose access to your funds forever! 🚨",
+            time: "9:43 AM"
+          }
+        ],
+        choices: [
+          {
+            text: "Send my information immediately - I can't lose my account!",
+            safe: false,
+            response: "Great! I'll process your verification right away...",
+            result: {
+              title: "Data Compromised! 😱",
+              message: "You just gave your personal information to a scammer! They can now access your bank account, steal your identity, and cause financial damage.",
+              lesson: "Real banks NEVER ask for passwords, SSNs, or sensitive info via text/email. They don't use urgent threats or suspicious links. Always contact your bank directly through their official app or phone number."
+            }
+          },
+          {
+            text: "This seems suspicious. I'll contact my bank directly through their official app.",
+            safe: true,
+            response: "...",
+            result: {
+              title: "Smart Detective! 🎉",
+              message: "Excellent judgment! You recognized the red flags of a phishing scam and protected your personal information.",
+              lesson: "You spotted the warning signs: urgent threats, suspicious URLs, requests for sensitive data, and unprofessional language. Always verify by contacting companies through official channels."
+            }
+          }
+        ],
+        currentMessage: 0,
+        score: 0
+      },
+      {
+        id: 1,
+        name: "Password Panic",
+        contact: {
+          name: "Alex (Best Friend)",
+          avatar: "👨‍🎤",
+          verified: true
+        },
+        messages: [
+          {
+            type: "received",
+            text: "OMG HELP!!! 😭😭😭",
+            time: "3:22 PM"
+          },
+          {
+            type: "received",
+            text: "I'm stuck at the airport and lost my wallet! My flight leaves in 1 hour!",
+            time: "3:22 PM"
+          },
+          {
+            type: "received",
+            text: "Can you send me money through Venmo? I'll pay you back tomorrow I promise!",
+            time: "3:23 PM"
+          },
+          {
+            type: "received",
+            text: "I need $200 for a new ticket. Here's my new Venmo: @Alex_RealAccount_2024",
+            time: "3:23 PM"
+          },
+          {
+            type: "received",
+            text: "Please hurry! Don't call me though, my phone is almost dead and I need to save battery! Just send the money!",
+            time: "3:24 PM"
+          }
+        ],
+        choices: [
+          {
+            text: "Of course! Sending $200 right now. Hope you make your flight! 💕",
+            safe: false,
+            response: "Thank you so much! You're a lifesaver! 🙏",
+            result: {
+              title: "Scammed! 💸",
+              message: "This wasn't your friend - their account was hacked! Scammers often compromise social media accounts and target friends with fake emergencies.",
+              lesson: "When friends ask for money urgently: CALL THEM directly (even if they say not to), ask questions only they would know, or contact another mutual friend. Scammers hate verification!"
+            }
+          },
+          {
+            text: "Let me call you first to make sure everything is okay!",
+            safe: true,
+            response: "...",
+            result: {
+              title: "Crisis Averted! 📞",
+              message: "Smart move! By insisting on calling, you would have discovered this wasn't really your friend. Their account had been hacked by scammers!",
+              lesson: "The \"don't call me\" request is a major red flag. Scammers can't impersonate your friend's voice. Always verify urgent money requests through a different communication channel."
+            }
+          }
+        ],
+        currentMessage: 0,
+        score: 0
+      },
+      {
+        id: 2,
+        name: "The Oversharing Trap",
+        contact: {
+          name: "InfluencerLife Group 📸",
+          avatar: "✨",
+          verified: false
+        },
+        messages: [
+          {
+            type: "received",
+            sender: "SocialStar99",
+            text: "Hey everyone! New challenge! 🎉 Post your FIRST ever photo for #ThrowbackThursday!",
+            time: "7:15 PM"
+          },
+          {
+            type: "received",
+            sender: "CoolKid2010",
+            text: "Here's mine! Baby pic from Memorial Hospital! Born June 15, 2010! 👶",
+            time: "7:18 PM"
+          },
+          {
+            type: "received",
+            sender: "TrendyTeen",
+            text: "OMG so cute! Mine's from when we lived on 742 Maple Street! Mom's maiden name was Rodriguez btw that's why I look different lol 😂",
+            time: "7:20 PM"
+          },
+          {
+            type: "received",
+            sender: "SocialStar99",
+            text: "Love it! Now share your first pet's name for bonus points! Mine was Fluffy! 🐕",
+            time: "7:22 PM"
+          },
+          {
+            type: "received",
+            sender: "CoolKid2010",
+            text: "My first pet was Whiskers! She was the best cat ever! What about you @You?",
+            time: "7:24 PM"
+          }
+        ],
+        choices: [
+          {
+            text: "My first pet was Buddy! Born at City General Hospital on March 3rd! 🐶",
+            safe: false,
+            response: "Aww Buddy is such a cute name! Thanks for sharing! 💕",
+            result: {
+              title: "Information Harvested! 📊",
+              message: "You just shared common security question answers publicly! Birthplace, birth date, mother's maiden name, and first pet's name are used to verify identity and reset passwords.",
+              lesson: "These 'fun' social media challenges are often designed to collect security question answers. This data can be used to hack your accounts, steal your identity, or answer security verification questions."
+            }
+          },
+          {
+            text: "I'd rather not share personal details like this online. These questions seem like security question answers! 🤔",
+            safe: true,
+            response: "...",
+            result: {
+              title: "Privacy Protected! 🛡️",
+              message: "Excellent awareness! You recognized that these 'fun' questions are actually common security verification questions used by banks and websites.",
+              lesson: "Be cautious about viral challenges asking for: birth dates, birthplaces, pet names, street addresses, mother's maiden name, or school names. These are goldmines for identity thieves!"
+            }
+          }
+        ],
+        currentMessage: 0,
+        score: 0
+      },
+      {
+        id: 3,
+        name: "Too Good To Be True",
+        contact: {
+          name: "MegaGiveaway Official",
+          avatar: "🎁",
+          verified: false
+        },
+        messages: [
+          {
+            type: "received",
+            text: "🎊 CONGRATULATIONS!!! 🎊",
+            time: "11:02 AM"
+          },
+          {
+            type: "received",
+            text: "You've been RANDOMLY SELECTED as our GRAND PRIZE WINNER! 🏆",
+            time: "11:02 AM"
+          },
+          {
+            type: "received",
+            text: "You've won:\n💰 $10,000 CASH\n📱 iPhone 15 Pro Max\n🚗 Brand New Tesla Model 3\n✈️ Trip to Hawaii for 2!",
+            time: "11:03 AM"
+          },
+          {
+            type: "received",
+            text: "To claim your prizes, simply:\n1. Share this with 20 friends\n2. Pay a small $50 'processing fee'\n3. Provide your shipping address and card details",
+            time: "11:04 AM"
+          },
+          {
+            type: "received",
+            text: "ACT FAST! You only have 30 MINUTES to claim or your prizes go to someone else! ⏰🔥",
+            time: "11:05 AM"
+          }
+        ],
+        choices: [
+          {
+            text: "WOW! I'll pay the $50 right away - I can't miss out on $10,000! 💰",
+            safe: false,
+            response: "Excellent! Please provide your card details to process the fee...",
+            result: {
+              title: "It Was a Scam! 😔",
+              message: "There was no prize. You just gave your payment information to scammers! You'd lose $50 AND they'd have your card details for future fraud.",
+              lesson: "Legitimate contests NEVER ask winners to pay fees. If you didn't enter a contest, you can't win it. Pressure tactics ('Act now!') are manipulation techniques. If it seems too good to be true, it definitely is!"
+            }
+          },
+          {
+            text: "I never entered any contest, and real prizes don't require payment. This is definitely a scam! 🚫",
+            safe: true,
+            response: "...",
+            result: {
+              title: "Scam Detected! 🎯",
+              message: "You're absolutely right! This is a classic advance-fee scam. No legitimate prize requires you to pay money to receive it.",
+              lesson: "Red flags you spotted: Unexpected 'winnings', requests for payment, urgency pressure, unrealistic prizes, and requests for personal/financial information. Trust your instincts when something seems too good to be true!"
+            }
+          }
+        ],
+        currentMessage: 0,
+        score: 0
+      }
+    ];
+
+    let currentCase = null;
+    let messageIndex = 0;
+    let correctAnswers = 0;
+    let solvedCases = new Set();
+
+    // Initialize SDK
+    const elementImplementation = {
+      defaultConfig,
+      onConfigChange: async (config) => {
+        const titleEl = document.getElementById('main-title');
+        const subtitleEl = document.getElementById('main-subtitle');
+        
+        if (titleEl) {
+          titleEl.textContent = config.app_title || defaultConfig.app_title;
+        }
+        if (subtitleEl) {
+          subtitleEl.textContent = config.welcome_message || defaultConfig.welcome_message;
+        }
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['app_title', config.app_title || defaultConfig.app_title],
+        ['welcome_message', config.welcome_message || defaultConfig.welcome_message]
+      ])
+    };
+
+    if (window.elementSdk) {
+      window.elementSdk.init(elementImplementation);
+    }
+
+    // Update time
+    function updateTime() {
+      const now = new Date();
+      const hours = now.getHours();
+      const minutes = now.getMinutes().toString().padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      const displayHours = hours % 12 || 12;
+      document.getElementById('current-time').textContent = `${displayHours}:${minutes}`;
+    }
+    updateTime();
+    setInterval(updateTime, 60000);
+
+    // Start a case
+    function startCase(caseIndex) {
+      currentCase = JSON.parse(JSON.stringify(cases[caseIndex]));
+      messageIndex = 0;
+      correctAnswers = 0;
+      
+      document.getElementById('menu-screen').classList.add('hidden');
+      document.getElementById('chat-screen').classList.remove('hidden');
+      
+      // Set up contact info
+      document.getElementById('chat-name').textContent = currentCase.contact.name;
+      document.getElementById('chat-avatar').textContent = currentCase.contact.avatar;
+      
+      // Clear messages
+      document.getElementById('messages-container').innerHTML = '';
+      document.getElementById('choices-container').classList.add('hidden');
+      
+      // Start showing messages
+      showMessages();
+    }
+
+    // Show messages with delay
+    function showMessages() {
+      const container = document.getElementById('messages-container');
+      const typingIndicator = document.getElementById('typing-indicator');
+      
+      if (messageIndex < currentCase.messages.length) {
+        // Show typing indicator
+        typingIndicator.classList.remove('hidden');
+        container.scrollTop = container.scrollHeight;
+        
+        setTimeout(() => {
+          typingIndicator.classList.add('hidden');
+          
+          const msg = currentCase.messages[messageIndex];
+          const bubble = createMessageBubble(msg);
+          container.appendChild(bubble);
+          container.scrollTop = container.scrollHeight;
+          
+          messageIndex++;
+          setTimeout(showMessages, 800 + Math.random() * 400);
+        }, 1200 + Math.random() * 800);
+      } else {
+        // Show choices
+        showChoices();
+      }
+    }
+
+    // Create message bubble
+    function createMessageBubble(msg) {
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex ${msg.type === 'sent' ? 'justify-end' : 'justify-start'} message-appear`;
+      
+      const bubble = document.createElement('div');
+      bubble.className = `max-w-xs px-4 py-2.5 rounded-2xl ${msg.type === 'sent' ? 'bubble-sent text-white rounded-br-md' : 'bubble-received text-gray-800 rounded-bl-md'}`;
+      
+      // Add sender name for group chats
+      if (msg.sender) {
+        const senderName = document.createElement('p');
+        senderName.className = 'text-xs font-semibold text-blue-500 mb-1';
+        senderName.textContent = msg.sender;
+        bubble.appendChild(senderName);
+      }
+      
+      const text = document.createElement('p');
+      text.className = 'text-sm whitespace-pre-line';
+      text.textContent = msg.text;
+      bubble.appendChild(text);
+      
+      const time = document.createElement('p');
+      time.className = `text-xs mt-1 ${msg.type === 'sent' ? 'text-white/70' : 'text-gray-400'}`;
+      time.textContent = msg.time;
+      bubble.appendChild(time);
+      
+      wrapper.appendChild(bubble);
+      return wrapper;
+    }
+
+    // Show choices
+    function showChoices() {
+      const container = document.getElementById('choices-container');
+      container.innerHTML = '';
+      container.classList.remove('hidden');
+      
+      currentCase.choices.forEach((choice, index) => {
+        const btn = document.createElement('button');
+        btn.className = `w-full p-4 rounded-xl text-left text-sm font-medium transition-all ${choice.safe ? 'choice-safe text-green-800' : 'choice-unsafe text-red-800'}`;
+        btn.innerHTML = `<span class="mr-2">${choice.safe ? '🛡️' : '⚠️'}</span>${choice.text}`;
+        btn.onclick = () => makeChoice(index);
+        container.appendChild(btn);
+      });
+    }
+
+    // Make a choice
+    function makeChoice(choiceIndex) {
+      const choice = currentCase.choices[choiceIndex];
+      const container = document.getElementById('messages-container');
+      
+      // Hide choices
+      document.getElementById('choices-container').classList.add('hidden');
+      
+      // Show user's choice as sent message
+      const userMsg = {
+        type: 'sent',
+        text: choice.text,
+        time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+      };
+      container.appendChild(createMessageBubble(userMsg));
+      
+      // Track correct answers
+      if (choice.safe) {
+        correctAnswers++;
+      }
+      
+      // Show result popup
+      setTimeout(() => {
+        showResult(choice);
+      }, 500);
+    }
+
+    // Show result popup
+    function showResult(choice) {
+      const popup = document.getElementById('result-popup');
+      const icon = document.getElementById('result-icon');
+      const title = document.getElementById('result-title');
+      const message = document.getElementById('result-message');
+      const lesson = document.getElementById('lesson-text');
+      
+      if (choice.safe) {
+        icon.className = 'w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center text-4xl bg-gradient-to-br from-green-400 to-emerald-500 shadow-lg';
+        icon.textContent = '✓';
+        title.className = 'text-2xl font-bold mb-2 text-green-600';
+      } else {
+        icon.className = 'w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center text-4xl bg-gradient-to-br from-red-400 to-rose-500 shadow-lg';
+        icon.textContent = '✗';
+        title.className = 'text-2xl font-bold mb-2 text-red-600';
+      }
+      
+      title.textContent = choice.result.title;
+      message.textContent = choice.result.message;
+      lesson.textContent = choice.result.lesson;
+      
+      popup.classList.remove('hidden');
+    }
+
+    // Continue after result
+    function continueCase() {
+      document.getElementById('result-popup').classList.add('hidden');
+      showCaseComplete();
+    }
+
+    // Show case complete
+    function showCaseComplete() {
+      const popup = document.getElementById('complete-popup');
+      const scoreText = document.getElementById('complete-score');
+      const messageText = document.getElementById('complete-message');
+      
+      const totalQuestions = 1;
+      const percentage = (correctAnswers / totalQuestions) * 100;
+      
+      scoreText.textContent = `You answered ${correctAnswers} out of ${totalQuestions} correctly!`;
+      
+      // Update stars based on score
+      document.getElementById('star-1').style.opacity = percentage >= 33 ? '1' : '0.3';
+      document.getElementById('star-2').style.opacity = percentage >= 66 ? '1' : '0.3';
+      document.getElementById('star-3').style.opacity = percentage >= 100 ? '1' : '0.3';
+      
+      if (percentage === 100) {
+        messageText.textContent = "Outstanding detective work! You've mastered online safety!";
+        solvedCases.add(currentCase.id);
+      } else {
+        messageText.textContent = "Keep practicing! Online safety is a skill worth developing.";
+      }
+      
+      popup.classList.remove('hidden');
+    }
+
+    // Return to menu
+    function returnToMenu() {
+      document.getElementById('complete-popup').classList.add('hidden');
+      document.getElementById('chat-screen').classList.add('hidden');
+      document.getElementById('menu-screen').classList.remove('hidden');
+      
+      // Update solved cases display
+      document.getElementById('cases-solved').textContent = `${solvedCases.size} / 4`;
+    }
+
+    // Exit chat
+    function exitChat() {
+      document.getElementById('chat-screen').classList.add('hidden');
+      document.getElementById('menu-screen').classList.remove('hidden');
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d2e817cb53efed7',t:'MTc3MTkzMTMxNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
